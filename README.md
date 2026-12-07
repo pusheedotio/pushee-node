@@ -1,5 +1,7 @@
 # @pushee/node
 
+[![CI](https://github.com/pusheedotio/pushee-node/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/pusheedotio/pushee-node/actions/workflows/ci.yml)
+
 The Node.js server SDK for [Pushee](https://pushee.io), the push, SMS and email platform. It wraps the REST API (`/api/v1`), retries what is safe to retry, makes sends idempotent, pages through lists and verifies webhooks.
 
 - TypeScript, ESM and CommonJS, no runtime dependencies (global `fetch`, `node:crypto`).
