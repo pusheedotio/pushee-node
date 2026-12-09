@@ -245,7 +245,7 @@ export interface SegmentList extends ListResponse<Segment> {
 export interface SubscriberListParams extends CursorParams {
     external_id?: string;
     identity_verified?: boolean;
-    status?: 'active' | 'inactive';
+    status?: 'active' | 'inactive' | 'waiting';
     platform?: 'ios' | 'android' | 'web';
     tag_key?: string;
     tag_value?: string;
@@ -256,18 +256,25 @@ export interface SubscriberListParams extends CursorParams {
 export interface Subscriber {
     id: string;
     platform: 'ios' | 'android' | 'web' | string;
-    app_identifier: string;
+    /** `null` while the subscriber is `waiting`. */
+    app_identifier: string | null;
     external_id: string | null;
     identity_verified: boolean;
     language: string | null;
     country: string | null;
     timezone: string | null;
-    status: 'active' | 'inactive' | string;
+    /**
+     * `waiting`: imported from the OneSignal dashboard export without a push token; never sent to until a
+     * device of the app identifies with the same external id and takes it over.
+     */
+    status: 'active' | 'inactive' | 'waiting' | string;
     notifications_enabled: boolean;
     sdk_version: string | null;
     app_version: string | null;
     os_version: string | null;
     device_model: string | null;
+    /** The OneSignal subscription id (`player_id`) of an imported subscriber. */
+    onesignal_id?: string | null;
     last_seen_at: string | null;
     created_at: string;
     tags: Record<string, string>;

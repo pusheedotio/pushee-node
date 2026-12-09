@@ -2,6 +2,12 @@
 
 All notable changes to `@pushee/node` are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the package uses [semantic versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `Subscriber.status` can be `waiting` (a push subscription imported from the OneSignal dashboard export, not sendable until a device of the app takes it over), `Subscriber.onesignal_id`, and `app_identifier` is `null` for waiting subscribers.
+
 ## [1.1.0]
 
 ### Added
