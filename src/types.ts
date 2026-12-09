@@ -40,6 +40,7 @@ export type ApiScope =
     | 'analytics:read'
     | 'inbox:read'
     | 'inbox:write'
+    | 'ai:write'
     | (string & {});
 
 /** Options every method accepts as its last argument. */
