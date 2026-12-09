@@ -405,8 +405,10 @@ export interface WebhookEvent<TData = JsonObject> {
 // --- Imports ----------------------------------------------------------------------------------------------------
 
 export interface ImportCreateParams {
-    platform: 'ios' | 'android';
-    app_identifier: string;
+    /** Only for an export with push tokens (`devices` import); leave out for a OneSignal dashboard (profiles) export. */
+    platform?: 'ios' | 'android';
+    /** Only together with `platform`. */
+    app_identifier?: string;
     /** The CSV as a string. */
     csv: string;
     file_name?: string;

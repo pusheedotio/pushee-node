@@ -69,6 +69,7 @@ const cases: Case[] = [
     { name: 'webhooks.test', call: (c) => c.webhooks.test('w1'), method: 'POST', url: '/webhooks/w1/test' },
     // imports
     { name: 'imports.create', call: (c) => c.imports.create({ platform: 'ios', app_identifier: 'com.acme.app', csv: 'a,b\n' }), method: 'POST', url: '/imports', body: { platform: 'ios', app_identifier: 'com.acme.app', csv: 'a,b\n' } },
+    { name: 'imports.create profiles', call: (c) => c.imports.create({ csv: 'external_id,onesignal_id\n' }), method: 'POST', url: '/imports', body: { csv: 'external_id,onesignal_id\n' } },
     { name: 'imports.get', call: (c) => c.imports.get('i1'), method: 'GET', url: '/imports/i1' },
     // sms
     { name: 'sms.subscribers.list', call: (c) => c.sms.subscribers.list({ phone: '+4915112345678', status: 'subscribed' }), method: 'GET', url: '/sms/subscribers?phone=%2B4915112345678&status=subscribed' },
