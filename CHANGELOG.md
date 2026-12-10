@@ -2,6 +2,12 @@
 
 All notable changes to `@pushee/node` are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the package uses [semantic versioning](https://semver.org/).
 
+## [1.2.2]
+
+### Changed
+
+- Built with TypeScript 7 (the CommonJS build resolves modules with `Bundler` instead of the removed `Node10`). The published ESM and CommonJS entry points and types are unchanged.
+
 ## [1.2.1]
 
 ### Fixed
