@@ -34,6 +34,8 @@ export type ApiScope =
     | 'sms:write'
     | 'sms_subscribers:read'
     | 'sms_subscribers:write'
+    | 'whatsapp:read'
+    | 'whatsapp:write'
     | 'users:read'
     | 'users:write'
     | 'users:export'
@@ -41,6 +43,12 @@ export type ApiScope =
     | 'inbox:read'
     | 'inbox:write'
     | 'ai:write'
+    | 'attributes:read'
+    | 'attributes:write'
+    | 'chat:read'
+    | 'chat:write'
+    | 'config:read'
+    | 'config:write'
     | (string & {});
 
 /** Options every method accepts as its last argument. */
@@ -755,5 +763,451 @@ export interface LiveActivity {
     last_event_at: string | null;
     token_count: number;
     updates: LiveActivityUpdate[];
+    [key: string]: unknown;
+}
+
+// --- Media ------------------------------------------------------------------------------------------------------
+
+/**
+ * An image to upload: its bytes (`Buffer`, `Uint8Array`, `ArrayBuffer`, `Blob`), or a string that is already
+ * base64-encoded (a `data:image/...;base64,` prefix is allowed).
+ */
+export type MediaInput = Uint8Array | ArrayBuffer | Blob | string;
+
+export interface Media {
+    /** The image's public URL, for any `image_url`. */
+    url: string;
+    [key: string]: unknown;
+}
+
+// --- Notifications: retry ---------------------------------------------------------------------------------------
+
+export interface RetryFailedResult {
+    /** Failed deliveries that are being sent again. */
+    retried: number;
+    /** Failed deliveries that stay failed (not a temporary error, or the device is no longer active). */
+    not_retryable: number;
+    /** The notification, `sending` again until the retry has finished. */
+    notification: Notification;
+    [key: string]: unknown;
+}
+
+// --- Recurring notifications ------------------------------------------------------------------------------------
+
+export type Weekday = 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun';
+
+export interface RecurrenceScheduleParams {
+    frequency: 'daily' | 'weekly' | 'monthly';
+    /** `HH:MM`, 24-hour. */
+    time: string;
+    /** Only and always with `weekly`. */
+    weekdays?: Weekday[] | null;
+    /** Only and always with `monthly`. */
+    day_of_month?: number | null;
+    /** An IANA time zone; defaults to the project's. Not with `local_time: true`. */
+    timezone?: string | null;
+    /** `true`: each device gets the run at `time` in its own time zone. */
+    local_time?: boolean | null;
+    start_date?: string | null;
+    end_date?: string | null;
+    max_runs?: number | null;
+    [key: string]: unknown;
+}
+
+export interface RecurrenceSchedule {
+    frequency: 'daily' | 'weekly' | 'monthly' | string;
+    time: string;
+    weekdays: Weekday[] | null;
+    day_of_month: number | null;
+    timezone: string | null;
+    local_time: boolean;
+    start_date: string | null;
+    end_date: string | null;
+    max_runs: number | null;
+    [key: string]: unknown;
+}
+
+export interface RecurrenceCreateParams extends NotificationContent {
+    name: string;
+    schedule: RecurrenceScheduleParams;
+    /** Each run uses the template as it is at that moment. Not together with the content fields. */
+    template_id?: string | null;
+    /** Audience: exactly one of `all`, `subscriber_ids`, `external_ids`, `segment_id`, `filters`. */
+    all?: boolean | null;
+    subscriber_ids?: string[] | null;
+    external_ids?: string[] | null;
+    segment_id?: string | null;
+    filters?: Filters | null;
+    [key: string]: unknown;
+}
+
+export interface RecurrenceUpdateParams extends Partial<RecurrenceCreateParams> {
+    [key: string]: unknown;
+}
+
+export interface Recurrence {
+    id: string;
+    name: string;
+    /** `ended`: the schedule has no run left, or `max_runs` was reached. */
+    status: 'active' | 'paused' | 'ended' | string;
+    template_id: string | null;
+    title: string | null;
+    body: string | null;
+    image_url: string | null;
+    data: Record<string, unknown> | null;
+    actions: NotificationAction[] | null;
+    collapse_id: string | null;
+    thread_id: string | null;
+    ios_interruption_level: string | null;
+    android_channel_id: string | null;
+    localized: Record<string, LocalizedContent> | null;
+    targeting: { type: string; segment_id?: string; filters?: Filters; count?: number; [key: string]: unknown };
+    schedule: RecurrenceSchedule;
+    run_count: number;
+    /** `null` when paused or ended. */
+    next_run_at: string | null;
+    last_run_at: string | null;
+    last_notification_id: string | null;
+    last_error: string | null;
+    last_error_message: string | null;
+    created_at: string;
+    updated_at: string;
+    [key: string]: unknown;
+}
+
+// --- In-app messages --------------------------------------------------------------------------------------------
+
+export type InAppMessageStatus = 'draft' | 'active' | 'paused' | 'archived';
+
+export interface InAppAudience {
+    journeys_only?: boolean;
+    segment_id?: string | null;
+    filters?: Filters | null;
+    platforms?: Array<'ios' | 'android' | 'web'> | null;
+    [key: string]: unknown;
+}
+
+/** One condition (`session_start`, `event`, `trigger`, `session_time`, ...); all of a message's conditions must hold. */
+export interface InAppTrigger {
+    type: string;
+    [key: string]: unknown;
+}
+
+export interface InAppFrequency {
+    type: 'once' | 'every_session' | 'interval';
+    /** With `interval`. */
+    hours?: number | null;
+    max_times?: number | null;
+    [key: string]: unknown;
+}
+
+export interface InAppButton {
+    id: string;
+    label: string;
+    style?: 'primary' | 'secondary' | '';
+    /** What the button does, e.g. `{ type: 'open_url', url }`, `{ type: 'deep_link', url }`, `{ type: 'dismiss' }`. */
+    action: { type: string; [key: string]: unknown };
+    [key: string]: unknown;
+}
+
+export interface InAppContent {
+    layout: 'modal' | 'banner_top' | 'banner_bottom' | 'fullscreen' | 'card';
+    title?: string | null;
+    body?: string | null;
+    image_url?: string | null;
+    colors?: JsonObject | null;
+    dark_colors?: JsonObject | null;
+    buttons?: InAppButton[] | null;
+    close_button?: boolean;
+    dismiss_after_seconds?: number | null;
+    localized?: Record<string, JsonObject> | null;
+    [key: string]: unknown;
+}
+
+export interface InAppMessageCreateParams {
+    name: string;
+    /** Defaults to `draft`. */
+    status?: InAppMessageStatus;
+    priority?: number;
+    audience?: InAppAudience | null;
+    triggers: InAppTrigger[];
+    frequency: InAppFrequency;
+    starts_at?: string | null;
+    ends_at?: string | null;
+    content: InAppContent;
+    [key: string]: unknown;
+}
+
+/** Each field sent replaces the stored value; `content` is replaced as a whole. */
+export interface InAppMessageUpdateParams extends Partial<InAppMessageCreateParams> {
+    [key: string]: unknown;
+}
+
+export interface InAppMessageListParams extends CursorParams {
+    status?: InAppMessageStatus;
+    [key: string]: unknown;
+}
+
+export interface InAppMessage {
+    id: string;
+    name: string;
+    status: InAppMessageStatus | string;
+    priority: number;
+    audience: InAppAudience;
+    triggers: InAppTrigger[];
+    frequency: InAppFrequency;
+    starts_at: string | null;
+    ends_at: string | null;
+    content: InAppContent;
+    /** Impressions, clicks per button, dismissals, click rate. */
+    stats: JsonObject;
+    created_at: string;
+    updated_at: string;
+    [key: string]: unknown;
+}
+
+// --- Inbox (Message Center) -------------------------------------------------------------------------------------
+
+export interface InboxListParams {
+    /** A subscriber id. Exactly one of `subscriber` and `external_id`. */
+    subscriber?: string;
+    /** An external id. Exactly one of `subscriber` and `external_id`. */
+    external_id?: string;
+    /** `true` (or `1`): unread messages only. */
+    unread?: boolean | 0 | 1;
+    /** 1 to 50. */
+    limit?: number;
+    cursor?: string | null;
+    [key: string]: unknown;
+}
+
+export interface InboxMessage {
+    id: string;
+    /** The notification it came from. */
+    notification: string;
+    title: string;
+    body: string | null;
+    image_url: string | null;
+    data: Record<string, unknown> | null;
+    read: boolean;
+    read_at: string | null;
+    created_at: string;
+    /** `user`: a verified external id's shared inbox; `device`: a device's own inbox. */
+    owner: 'user' | 'device' | string;
+    subscriber: string | null;
+    [key: string]: unknown;
+}
+
+export interface InboxMessageUpdateParams {
+    read: boolean;
+    [key: string]: unknown;
+}
+
+// --- Subscriber operations --------------------------------------------------------------------------------------
+
+/** Chosen ids (`mode: ids`), or everything matching the list's filters minus `except` (`mode: all`). */
+export interface BulkSelection {
+    mode: 'ids' | 'all';
+    ids?: string[];
+    filters?: JsonObject;
+    except?: string[];
+    [key: string]: unknown;
+}
+
+export interface SubscriberOperationParams {
+    type: 'tag' | 'untag' | 'delete' | 'export';
+    /** Whose devices are selected (default `subscribers`). `users` allows tag, untag and export. */
+    of?: 'subscribers' | 'users';
+    /** The tag key (tag, untag). */
+    key?: string;
+    /** The tag value (tag). */
+    value?: string;
+    selection: BulkSelection;
+    /** For deleting "all matching" above 100 devices: the number of matching devices or `DELETE`. */
+    confirm?: string | null;
+    [key: string]: unknown;
+}
+
+export interface SubscriberOperation {
+    id: string;
+    type: 'tag' | 'untag' | 'delete' | 'export' | 'merge_user' | string;
+    status: 'queued' | 'processing' | 'completed' | 'failed' | string;
+    processed: number;
+    total: number | null;
+    affected: number;
+    reported: number;
+    failure: JsonObject | null;
+    /** A finished export's CSV, a signed link valid for 15 minutes. */
+    download_url: string | null;
+    expires_at: string | null;
+    created_at: string;
+    finished_at: string | null;
+    [key: string]: unknown;
+}
+
+// --- Users: consent ---------------------------------------------------------------------------------------------
+
+export interface UserConsentParams {
+    purpose?: string;
+    channel?: 'push' | 'email' | 'sms';
+    /** 1 to 500 (default 100). */
+    limit?: number;
+    [key: string]: unknown;
+}
+
+export interface ConsentEvent {
+    id: string;
+    channel: 'push' | 'email' | 'sms' | string;
+    subject: { type: 'subscriber' | 'email_contact' | 'sms_subscriber' | string; id: string };
+    external_id: string | null;
+    purpose: string;
+    action: 'granted' | 'revoked' | string;
+    source: string;
+    metadata: JsonObject;
+    occurred_at: string;
+    recorded_at: string | null;
+    [key: string]: unknown;
+}
+
+export interface UserConsentHistory {
+    external_id: string;
+    data: ConsentEvent[];
+    /** `true` when older events exist beyond `limit`. */
+    has_more: boolean;
+    [key: string]: unknown;
+}
+
+// --- WhatsApp ---------------------------------------------------------------------------------------------------
+
+export interface WhatsAppSendParams {
+    /** Exactly one of `to`, `subscriber_id` and `external_id`. */
+    to?: string;
+    subscriber_id?: string;
+    external_id?: string;
+    /** Exactly one of `template` and `text`. `parameters` fills the template's variables per component. */
+    template?: { name: string; language: string; parameters?: JsonObject; [key: string]: unknown };
+    /** Free-form text, only while the number's customer service window is open. */
+    text?: string;
+    respect_quiet_hours?: boolean;
+    [key: string]: unknown;
+}
+
+export interface WhatsAppMessage {
+    id: string;
+    campaign_id: string | null;
+    subscriber_id: string | null;
+    to: string;
+    type: 'template' | 'text' | string;
+    kind: 'campaign' | 'transactional' | 'reply' | string;
+    template: JsonObject | null;
+    preview: string;
+    status: 'queued' | 'claimed' | 'sent' | 'delivered' | 'read' | 'failed' | 'cancelled' | string;
+    wamid: string | null;
+    attempts: number;
+    error_code: string | null;
+    error_message: string | null;
+    created_at: string | null;
+    sent_at: string | null;
+    delivered_at: string | null;
+    read_at: string | null;
+    failed_at: string | null;
+    [key: string]: unknown;
+}
+
+export interface WhatsAppTemplate {
+    id: string;
+    name: string;
+    language: string;
+    category: string | null;
+    status: string;
+    parameter_format: string | null;
+    parameters: JsonObject[];
+    header: string | null;
+    body: string | null;
+    footer: string | null;
+    sendable: boolean;
+    unsupported_reason: string | null;
+    synced_at: string;
+    [key: string]: unknown;
+}
+
+export interface WhatsAppTemplateList extends ListResponse<WhatsAppTemplate> {
+    synced_at: string | null;
+}
+
+export interface WhatsAppTemplateListParams {
+    /** Meta's status, e.g. `APPROVED`. */
+    status?: string;
+    [key: string]: unknown;
+}
+
+export interface WhatsAppSubscriber {
+    id: string;
+    phone: string;
+    country: string | null;
+    external_id: string | null;
+    language: string | null;
+    timezone: string | null;
+    profile_name: string | null;
+    status: 'subscribed' | 'unsubscribed' | string;
+    opted_in_at: string | null;
+    opt_in_source: string | null;
+    opted_out_at: string | null;
+    opt_out_source: string | null;
+    last_inbound_at: string | null;
+    /** Free-form text may go to the number until then; `null` when the window is closed. */
+    window_open_until: string | null;
+    tags: Record<string, string>;
+    created_at: string | null;
+    [key: string]: unknown;
+}
+
+export interface WhatsAppSubscriberListParams {
+    phone?: string;
+    external_id?: string;
+    status?: 'subscribed' | 'unsubscribed';
+    /** Pages have a fixed size of 100; the API takes no `limit` here. */
+    cursor?: string | null;
+    [key: string]: unknown;
+}
+
+export interface WhatsAppSubscriberCreateParams {
+    phone: string;
+    /** Must be `true`: the person explicitly agreed to WhatsApp messages from you. */
+    opt_in: true;
+    opted_in_at?: string;
+    external_id?: string | null;
+    language?: string | null;
+    timezone?: string | null;
+    tags?: TagChanges;
+    [key: string]: unknown;
+}
+
+// --- Attributes -------------------------------------------------------------------------------------------------
+
+export type AttributeType = 'string' | 'number' | 'boolean' | 'date';
+
+export interface Attribute {
+    id: string;
+    key: string;
+    type: AttributeType | string;
+    description: string | null;
+    created_at: string;
+    updated_at: string;
+    /** Only on `get`, `create` and `update`: devices whose value does not fit the type. */
+    nonconforming_count?: number;
+    [key: string]: unknown;
+}
+
+export interface AttributeCreateParams {
+    key: string;
+    type: AttributeType;
+    description?: string | null;
+    [key: string]: unknown;
+}
+
+export interface AttributeUpdateParams {
+    type?: AttributeType;
+    description?: string | null;
     [key: string]: unknown;
 }

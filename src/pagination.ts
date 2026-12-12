@@ -13,11 +13,14 @@ export class Page<T> implements AsyncIterable<T> {
     readonly data: T[];
     /** The cursor of the next page, or `null` on the last page. */
     readonly nextCursor: string | null;
+    /** The raw answer of this page, with any extra fields (for example the inbox's `unread_count`). */
+    readonly response: CursorPageResponse<T>;
     readonly #fetcher: Fetcher<T>;
 
     constructor(response: CursorPageResponse<T>, fetcher: Fetcher<T>) {
         this.data = Array.isArray(response.data) ? response.data : [];
         this.nextCursor = typeof response.next_cursor === 'string' && response.next_cursor !== '' ? response.next_cursor : null;
+        this.response = response;
         this.#fetcher = fetcher;
     }
 

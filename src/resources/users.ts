@@ -1,5 +1,14 @@
 import { path } from '../core.js';
-import type { Erasure, RequestOptions, User, UserAliases, UserExport } from '../types.js';
+import type {
+    Erasure,
+    RequestOptions,
+    SubscriberOperation,
+    User,
+    UserAliases,
+    UserConsentHistory,
+    UserConsentParams,
+    UserExport,
+} from '../types.js';
 import { Resource } from './base.js';
 
 /** Everything held under one external id. The external id is percent-encoded in the path for you. */
@@ -25,5 +34,18 @@ export class Users extends Resource {
 
     getErasure(id: string, options?: RequestOptions): Promise<Erasure> {
         return this.http.request({ method: 'GET', path: path`/erasures/${id}`, options });
+    }
+
+    /**
+     * Merges the user `externalId` into the user `into` in the background: afterwards everything is held under `into`
+     * and `externalId` no longer exists. Poll the returned operation with `subscriberOperations.get(id)`.
+     */
+    merge(externalId: string, into: string, options?: RequestOptions): Promise<SubscriberOperation> {
+        return this.http.request({ method: 'POST', path: path`/users/${externalId}/merge`, body: { into }, options });
+    }
+
+    /** Every consent the user granted or revoked, per channel and purpose, newest first. */
+    consent(externalId: string, params: UserConsentParams = {}, options?: RequestOptions): Promise<UserConsentHistory> {
+        return this.http.request({ method: 'GET', path: path`/users/${externalId}/consent`, query: params, options });
     }
 }

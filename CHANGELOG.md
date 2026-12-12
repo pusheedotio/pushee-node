@@ -2,6 +2,26 @@
 
 All notable changes to `@pushee/node` are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the package uses [semantic versioning](https://semver.org/).
 
+## [1.3.0]
+
+### Added
+
+- `media.upload(file)`: stores a JPEG, PNG, GIF or WebP image (at most 5 MiB) and returns `{ url }` for any `image_url`. Takes a `Buffer`, `Uint8Array`, `ArrayBuffer`, `Blob` or a base64 / `data:` URL string.
+- `notifications.retryFailed(id)`: sends a finished notification again to the devices whose delivery failed for a temporary reason.
+- `recurrences`: recurring notifications (`list`, `create`, `get`, `update`, `delete`, `pause`, `resume`).
+- `inAppMessages`: `list`, `iterate`, `create`, `get`, `update`, `delete`.
+- `inbox`: the Message Center over REST (`list`, `iterate`, `get`, `update`, `delete`).
+- `subscriberOperations.start()` / `get()`: bulk tag, untag, delete or CSV export of devices in the background.
+- `users.merge(externalId, into)` and `users.consent(externalId, params)` (the consent history).
+- `whatsapp`: `send`, `get`, `listTemplates`, and `whatsapp.subscribers` (`list`, `iterate`, `create`, `get`, `delete`, `optOut`). Like `sms.send`, `whatsapp.send` refuses an `idempotencyKey` and is never retried after a 5xx or a network error.
+- `attributes`: typed attributes (`list`, `create`, `get`, `update`, `delete`).
+- `Page.response`: the raw answer of a page, with extra fields such as the inbox's `unread_count`.
+- `ApiScope` includes `whatsapp:read`, `whatsapp:write`, `attributes:read`, `attributes:write`, `chat:read`, `chat:write`, `config:read` and `config:write`.
+
+### Changed
+
+- Dev dependency `@types/node` 22.20.8.
+
 ## [1.2.2]
 
 ### Changed

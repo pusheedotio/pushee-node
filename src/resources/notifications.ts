@@ -1,6 +1,6 @@
 import { path } from '../core.js';
 import type { PagePromise } from '../pagination.js';
-import type { Notification, NotificationCreateParams, NotificationListParams, RequestOptions } from '../types.js';
+import type { Notification, NotificationCreateParams, NotificationListParams, RequestOptions, RetryFailedResult } from '../types.js';
 import { Resource } from './base.js';
 
 export class Notifications extends Resource {
@@ -38,5 +38,13 @@ export class Notifications extends Resource {
             body: variant ? { variant } : {},
             options,
         });
+    }
+
+    /**
+     * Sends a finished (`sent` or `failed`) notification again to the devices whose delivery failed for a temporary
+     * reason. The notification is `sending` again until the retry has finished.
+     */
+    retryFailed(id: string, options?: RequestOptions): Promise<RetryFailedResult> {
+        return this.http.request({ method: 'POST', path: path`/notifications/${id}/retry-failed`, options });
     }
 }

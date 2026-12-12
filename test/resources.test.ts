@@ -112,6 +112,78 @@ const cases: Case[] = [
     },
     { name: 'liveActivities.update', call: (c) => c.liveActivities.update('order-1042', { content_state: { eta: 12 }, priority: 5 }), method: 'POST', url: '/live-activities/order-1042/update', body: { content_state: { eta: 12 }, priority: 5 }, idempotent: true },
     { name: 'liveActivities.end', call: (c) => c.liveActivities.end('order-1042', { dismissal_date: 1924992000 }), method: 'POST', url: '/live-activities/order-1042/end', body: { dismissal_date: 1924992000 }, idempotent: true },
+    // media
+    { name: 'media.upload(bytes)', call: (c) => c.media.upload(Buffer.from('GIF89a')), method: 'POST', url: '/media', body: { data: 'R0lGODlh' } },
+    { name: 'media.upload(Uint8Array)', call: (c) => c.media.upload(new Uint8Array([0x47, 0x49, 0x46, 0x38, 0x39, 0x61])), method: 'POST', url: '/media', body: { data: 'R0lGODlh' } },
+    { name: 'media.upload(Blob)', call: (c) => c.media.upload(new Blob([Buffer.from('GIF89a')])), method: 'POST', url: '/media', body: { data: 'R0lGODlh' } },
+    { name: 'media.upload(data URL)', call: (c) => c.media.upload('data:image/gif;base64,R0lGODlh'), method: 'POST', url: '/media', body: { data: 'data:image/gif;base64,R0lGODlh' } },
+    // notifications: retry
+    { name: 'notifications.retryFailed', call: (c) => c.notifications.retryFailed('n1'), method: 'POST', url: '/notifications/n1/retry-failed' },
+    // recurrences
+    { name: 'recurrences.list', call: (c) => c.recurrences.list(), method: 'GET', url: '/recurrences' },
+    {
+        name: 'recurrences.create',
+        call: (c) => c.recurrences.create({ name: 'Weekly digest', title: 'Your week', all: true, schedule: { frequency: 'weekly', time: '09:00', weekdays: ['mon'] } }),
+        method: 'POST',
+        url: '/recurrences',
+        body: { name: 'Weekly digest', title: 'Your week', all: true, schedule: { frequency: 'weekly', time: '09:00', weekdays: ['mon'] } },
+    },
+    { name: 'recurrences.get', call: (c) => c.recurrences.get('r1'), method: 'GET', url: '/recurrences/r1' },
+    { name: 'recurrences.update', call: (c) => c.recurrences.update('r1', { name: 'Digest' }), method: 'PATCH', url: '/recurrences/r1', body: { name: 'Digest' } },
+    { name: 'recurrences.delete', call: (c) => c.recurrences.delete('r1'), method: 'DELETE', url: '/recurrences/r1' },
+    { name: 'recurrences.pause', call: (c) => c.recurrences.pause('r1'), method: 'POST', url: '/recurrences/r1/pause' },
+    { name: 'recurrences.resume', call: (c) => c.recurrences.resume('r1'), method: 'POST', url: '/recurrences/r1/resume' },
+    // in-app messages
+    { name: 'inAppMessages.list', call: (c) => c.inAppMessages.list({ status: 'active', limit: 10 }), method: 'GET', url: '/in-app-messages?status=active&limit=10' },
+    {
+        name: 'inAppMessages.create',
+        call: (c) => c.inAppMessages.create({ name: 'Welcome', triggers: [{ type: 'session_start' }], frequency: { type: 'once' }, content: { layout: 'modal', title: 'Hi' } }),
+        method: 'POST',
+        url: '/in-app-messages',
+        body: { name: 'Welcome', triggers: [{ type: 'session_start' }], frequency: { type: 'once' }, content: { layout: 'modal', title: 'Hi' } },
+    },
+    { name: 'inAppMessages.get', call: (c) => c.inAppMessages.get('m1'), method: 'GET', url: '/in-app-messages/m1' },
+    { name: 'inAppMessages.update', call: (c) => c.inAppMessages.update('m1', { status: 'paused' }), method: 'PATCH', url: '/in-app-messages/m1', body: { status: 'paused' } },
+    { name: 'inAppMessages.delete', call: (c) => c.inAppMessages.delete('m1'), method: 'DELETE', url: '/in-app-messages/m1' },
+    // inbox
+    { name: 'inbox.list', call: (c) => c.inbox.list({ external_id: 'user-42', unread: true }), method: 'GET', url: '/inbox?external_id=user-42&unread=1' },
+    { name: 'inbox.list(subscriber)', call: (c) => c.inbox.list({ subscriber: 'd1', limit: 20 }), method: 'GET', url: '/inbox?subscriber=d1&limit=20' },
+    { name: 'inbox.get', call: (c) => c.inbox.get('i1'), method: 'GET', url: '/inbox/i1' },
+    { name: 'inbox.update', call: (c) => c.inbox.update('i1', { read: true }), method: 'PATCH', url: '/inbox/i1', body: { read: true } },
+    { name: 'inbox.delete', call: (c) => c.inbox.delete('i1'), method: 'DELETE', url: '/inbox/i1' },
+    // subscriber operations
+    {
+        name: 'subscriberOperations.start',
+        call: (c) => c.subscriberOperations.start({ type: 'tag', key: 'plan', value: 'pro', selection: { mode: 'ids', ids: ['d1'] } }),
+        method: 'POST',
+        url: '/subscriber-operations',
+        body: { type: 'tag', key: 'plan', value: 'pro', selection: { mode: 'ids', ids: ['d1'] } },
+    },
+    { name: 'subscriberOperations.get', call: (c) => c.subscriberOperations.get('o1'), method: 'GET', url: '/subscriber-operations/o1' },
+    // users: merge, consent
+    { name: 'users.merge', call: (c) => c.users.merge('anon/7', 'user-42'), method: 'POST', url: '/users/anon%2F7/merge', body: { into: 'user-42' } },
+    { name: 'users.consent', call: (c) => c.users.consent('user 42', { channel: 'email', limit: 10 }), method: 'GET', url: '/users/user%2042/consent?channel=email&limit=10' },
+    // whatsapp
+    {
+        name: 'whatsapp.send',
+        call: (c) => c.whatsapp.send({ to: '+4915112345678', template: { name: 'order_shipped', language: 'en', parameters: { body: ['1042'] } } }),
+        method: 'POST',
+        url: '/whatsapp/messages',
+        body: { to: '+4915112345678', template: { name: 'order_shipped', language: 'en', parameters: { body: ['1042'] } } },
+    },
+    { name: 'whatsapp.get', call: (c) => c.whatsapp.get('w1'), method: 'GET', url: '/whatsapp/messages/w1' },
+    { name: 'whatsapp.listTemplates', call: (c) => c.whatsapp.listTemplates({ status: 'APPROVED' }), method: 'GET', url: '/whatsapp/templates?status=APPROVED' },
+    { name: 'whatsapp.subscribers.list', call: (c) => c.whatsapp.subscribers.list({ status: 'subscribed' }), method: 'GET', url: '/whatsapp/subscribers?status=subscribed' },
+    { name: 'whatsapp.subscribers.create', call: (c) => c.whatsapp.subscribers.create({ phone: '+4915112345678', opt_in: true }), method: 'POST', url: '/whatsapp/subscribers', body: { phone: '+4915112345678', opt_in: true } },
+    { name: 'whatsapp.subscribers.get', call: (c) => c.whatsapp.subscribers.get('p1'), method: 'GET', url: '/whatsapp/subscribers/p1' },
+    { name: 'whatsapp.subscribers.delete', call: (c) => c.whatsapp.subscribers.delete('p1'), method: 'DELETE', url: '/whatsapp/subscribers/p1' },
+    { name: 'whatsapp.subscribers.optOut', call: (c) => c.whatsapp.subscribers.optOut('p1'), method: 'POST', url: '/whatsapp/subscribers/p1/opt-out' },
+    // attributes
+    { name: 'attributes.list', call: (c) => c.attributes.list(), method: 'GET', url: '/attributes' },
+    { name: 'attributes.create', call: (c) => c.attributes.create({ key: 'seats', type: 'number' }), method: 'POST', url: '/attributes', body: { key: 'seats', type: 'number' } },
+    { name: 'attributes.get', call: (c) => c.attributes.get('a1'), method: 'GET', url: '/attributes/a1' },
+    { name: 'attributes.update', call: (c) => c.attributes.update('a1', { description: null }), method: 'PATCH', url: '/attributes/a1', body: { description: null } },
+    { name: 'attributes.delete', call: (c) => c.attributes.delete('a1'), method: 'DELETE', url: '/attributes/a1' },
     // ping
     { name: 'ping', call: (c) => c.ping(), method: 'GET', url: '/ping' },
 ];
@@ -164,6 +236,36 @@ describe('responses', () => {
         assert.equal(text, csv);
         assert.equal(server.last.url, '/api/v1/imports/i1/errors');
         assert.match(String(server.last.headers.accept), /text\/csv/);
+    });
+
+    it('unwraps WhatsApp objects but not inbox messages, whose own `data` is content', async () => {
+        const { client } = makeClient(server);
+        server.respond({ status: 202, body: { data: { id: 'w1', status: 'queued' } } });
+        assert.deepEqual(await client.whatsapp.send({ to: '+4915112345678', text: 'Hi' }), { id: 'w1', status: 'queued' });
+        server.respond({ body: { id: 'i1', read: false, data: { order_id: '1042' } } });
+        assert.deepEqual(await client.inbox.get('i1'), { id: 'i1', read: false, data: { order_id: '1042' } });
+    });
+
+    it('keeps the inbox unread_count on the page', async () => {
+        server.respond({ body: { data: [{ id: 'i1' }], next_cursor: null, unread_count: 3 } });
+        const { client } = makeClient(server);
+        const page = await client.inbox.list({ external_id: 'user-42' });
+        assert.equal(page.response.unread_count, 3);
+    });
+
+    it('refuses an idempotencyKey on whatsapp.send and does not retry it after a 5xx', async () => {
+        const { client } = makeClient(server);
+        await assert.rejects(client.whatsapp.send({ to: '+4915112345678', text: 'Hi' }, { idempotencyKey: 'k' }), TypeError);
+        server.respond({ status: 503, body: { message: 'down' } });
+        await assert.rejects(client.whatsapp.send({ to: '+4915112345678', text: 'Hi' }));
+        assert.equal(server.requests.length, 1);
+    });
+
+    it('does not retry a refused media upload (422)', async () => {
+        server.respond({ status: 422, body: { message: 'The file must be an image.', errors: { data: ['The file must be an image.'] } } });
+        const { client } = makeClient(server);
+        await assert.rejects(client.media.upload(Buffer.from('nope')));
+        assert.equal(server.requests.length, 1);
     });
 
     it('walks SMS messages across pages', async () => {

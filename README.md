@@ -53,6 +53,17 @@ console.log(notification.id, notification.status); // "queued"
 
 Targeting is exactly one of `all: true`, `subscriber_ids`, `external_ids`, `segment_id` or `filters`. Every field of the API is accepted (`schedule`, `localized`, `template_id`, `actions`, `variants` + `ab_test`, ...), and unknown fields are sent as they are, so new API fields work before the SDK knows them.
 
+## Upload an image
+
+```ts
+import { readFile } from 'node:fs/promises';
+
+const { url } = await pushee.media.upload(await readFile('banner.png'));   // JPEG, PNG, GIF or WebP, at most 5 MiB
+await pushee.notifications.create({ title: 'New arrivals', image_url: url, all: true });
+```
+
+`upload()` takes a `Buffer`, `Uint8Array`, `ArrayBuffer`, `Blob`, or a string that is already base64 (a `data:` URL is fine). A refused file is a `ValidationError` and is not retried.
+
 ## Resources
 
 ```ts
@@ -61,6 +72,7 @@ await pushee.notifications.create({ title: 'Hi', all: true, schedule: { mode: 'l
 await pushee.notifications.get(id);
 await pushee.notifications.cancel(id);
 await pushee.notifications.pickWinner(id, 'B');          // A/B test in winner mode; omit the variant for the leader
+await pushee.notifications.retryFailed(id);              // resend temporarily failed deliveries
 const page = await pushee.notifications.list({ status: 'sent', limit: 50 });
 
 // Templates and segments
@@ -74,6 +86,18 @@ await pushee.segments.create({ name: 'iOS in Germany', definition: { match: 'all
 ] } });
 const segment = await pushee.segments.get(segmentId);   // with estimated_count
 
+// Recurring notifications
+const digest = await pushee.recurrences.create({
+    name: 'Weekly digest', title: 'Your week', segment_id: segmentId,
+    schedule: { frequency: 'weekly', weekdays: ['mon'], time: '09:00', timezone: 'Europe/Berlin' },
+});
+await pushee.recurrences.pause(digest.id);
+await pushee.recurrences.resume(digest.id);
+const { data: recurrences } = await pushee.recurrences.list();
+
+// Typed attributes
+await pushee.attributes.create({ key: 'seats', type: 'number' });
+
 // Subscribers (devices)
 for await (const s of pushee.subscribers.list({ platform: 'ios', tag_key: 'plan', tag_value: 'pro' })) { /* ... */ }
 await pushee.subscribers.updateTags(subscriberId, { plan: 'pro', trial: null });   // null removes a tag
@@ -81,12 +105,18 @@ await pushee.subscribers.setExternalId(subscriberId, 'user-42');                
 const { data, missing } = await pushee.subscribers.lookup(['user-42'], true);       // verified devices only
 await pushee.subscribers.delete(subscriberId);
 
+// Bulk operations on devices (tag, untag, delete, CSV export)
+const op = await pushee.subscriberOperations.start({ type: 'tag', key: 'plan', value: 'pro', selection: { mode: 'ids', ids: [subscriberId] } });
+await pushee.subscriberOperations.get(op.id);            // poll until status is completed; exports have a download_url
+
 // Users (GDPR)
 await pushee.users.get('user/42');                       // the external id is percent-encoded for you
 await pushee.users.updateAliases('user-42', { crm_id: 'C-1009' });
 const dump = await pushee.users.export('user-42');
 const erasure = await pushee.users.erase('user-42');
 await pushee.users.getErasure(erasure.id);
+await pushee.users.merge('anon-7', 'user-42');           // a subscriber operation to poll
+const { data: consent } = await pushee.users.consent('user-42', { channel: 'email' });
 
 // Custom events
 await pushee.events.record([{ name: 'purchase', external_id: 'user-42', value: 49.9 }]);
@@ -110,6 +140,22 @@ for await (const message of pushee.sms.messages(sms.id)) { /* ... */ }
 await pushee.emailContacts.create({ email: 'ada@example.com', consent_source: 'signup_form' });
 await pushee.emails.create({ to: ['ada@example.com'], subject: 'Your receipt', html: '<p>Paid.</p>' });
 
+// WhatsApp
+await pushee.whatsapp.subscribers.create({ phone: '+4915112345678', opt_in: true, external_id: 'user-42' });
+const { data: waTemplates } = await pushee.whatsapp.listTemplates({ status: 'APPROVED' });
+const wa = await pushee.whatsapp.send({ external_id: 'user-42', template: { name: 'order_shipped', language: 'en', parameters: { body: ['1042'] } } });
+await pushee.whatsapp.get(wa.id);
+await pushee.whatsapp.subscribers.optOut(waSubscriberId);
+
+// In-app messages and the Message Center inbox
+await pushee.inAppMessages.create({
+    name: 'Welcome', status: 'active', triggers: [{ type: 'session_start' }], frequency: { type: 'once' },
+    content: { layout: 'modal', title: 'Welcome!', body: 'Take the tour.' },
+});
+const inbox = await pushee.inbox.list({ external_id: 'user-42', unread: true });
+inbox.response.unread_count;                             // the whole inbox
+await pushee.inbox.update(inbox.data[0]!.id, { read: true });
+
 // Journeys
 await pushee.journeys.enroll(journeyId, { external_id: 'user-42' });
 await pushee.journeys.stats(journeyId);
@@ -122,17 +168,18 @@ await pushee.liveActivities.end('order-1042', { dismissal_date: Math.floor(Date.
 await pushee.ping();                                     // { project: '...' }
 ```
 
-SMS, email and Live Activity endpoints wrap single objects in `{"data": {...}}`; the SDK returns the inner object.
+SMS, WhatsApp, email and Live Activity endpoints wrap single objects in `{"data": {...}}`; the SDK returns the inner object.
 
 ## Pagination
 
-Cursor lists (notifications, subscribers, journeys, emails, email contacts, SMS subscribers, SMS messages) return a `PagePromise`:
+Cursor lists (notifications, subscribers, journeys, in-app messages, inbox, emails, email contacts, SMS subscribers, SMS messages, WhatsApp subscribers) return a `PagePromise`:
 
 ```ts
 const page = await pushee.subscribers.list({ limit: 100 });
 page.data;          // this page
 page.nextCursor;    // string or null
 page.hasMore;
+page.response;      // the raw answer, with extra fields such as the inbox's unread_count
 const next = await page.getNextPage();   // null on the last page
 
 for await (const subscriber of pushee.subscribers.list({ limit: 100 })) {
@@ -140,7 +187,7 @@ for await (const subscriber of pushee.subscribers.list({ limit: 100 })) {
 }
 ```
 
-`iterate(params)` is the same as iterating `list(params)`. Templates, segments and webhooks are not paginated: `list()` returns `{ data }`.
+`iterate(params)` is the same as iterating `list(params)`. Templates, segments, webhooks, recurring notifications, attributes and WhatsApp templates are not paginated: `list()` returns `{ data }`.
 
 ## Errors
 
@@ -179,7 +226,7 @@ try {
 - `500`, `502`, `503`, `504`, network errors and timeouts are retried only when repeating is safe: `GET`, `PUT`, `PATCH`, `DELETE`, or a `POST` with an `Idempotency-Key`.
 - Backoff without `Retry-After`: 0.5 s, 1 s, 2 s, ... (at most 8 s) with ±25 % jitter.
 - `notifications.create`, `emails.create` and `liveActivities.start` / `update` / `end` send a fresh UUID `Idempotency-Key` per call when you pass none, so a retry never sends twice. Pass your own key (for example derived from your order id) to make retries across processes or restarts safe as well; a replay answers `200` with the original object.
-- `sms.send` has no idempotency on the server: it refuses an `idempotencyKey` and is never retried after a `5xx` or a network error; check `sms.get` before sending again.
+- `sms.send` and `whatsapp.send` have no idempotency on the server: they refuse an `idempotencyKey` and are never retried after a `5xx` or a network error; check `sms.get` / `whatsapp.get` before sending again.
 
 ## Webhooks
 

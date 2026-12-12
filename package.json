@@ -1,6 +1,6 @@
 {
   "name": "@pushee/node",
-  "version": "1.2.2",
+  "version": "1.3.0",
   "description": "Pushee server SDK for Node.js: send push, SMS and email, manage subscribers, verify webhooks.",
   "license": "MIT",
   "author": "Pixel & Process UG (haftungsbeschränkt)",
@@ -60,7 +60,7 @@
     "access": "public"
   },
   "devDependencies": {
-    "@types/node": "^22.20.7",
+    "@types/node": "^22.20.8",
     "typescript": "~7.0.2"
   }
 }
